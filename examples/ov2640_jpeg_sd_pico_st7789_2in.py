@@ -23,6 +23,7 @@ Press the "Record" button on the audio daughterboard to take a photo.
 """
 
 import os
+import sys
 import time
 
 import board
@@ -30,6 +31,7 @@ import busio
 import digitalio
 import sdcardio
 import storage
+import supervisor
 from adafruit_st7789 import ST7789
 from displayio import (
     Bitmap,
@@ -43,7 +45,11 @@ from displayio import (
 
 import adafruit_ov2640
 
-release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 # Set up the display (You must customize this block for your display!)
 spi = busio.SPI(clock=board.GP2, MOSI=board.GP3, MISO=board.GP4)
 # setup the SD Card
@@ -57,6 +63,9 @@ button.pull = digitalio.Pull.UP
 
 display_bus = FourWire(spi, command=board.GP0, chip_select=board.GP1, reset=None)
 display = ST7789(display_bus, width=320, height=240, rotation=270)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 display.auto_refresh = False
 
 # Ensure the camera is shut down, so that it releases the SDA/SCL lines,

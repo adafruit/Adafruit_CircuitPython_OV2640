@@ -27,6 +27,7 @@ Press the "Record" button on the audio daughterboard to take a photo in BMP form
 
 import os
 import struct
+import sys
 
 import analogio
 import board
@@ -36,6 +37,7 @@ import displayio
 import fourwire
 import sdcardio
 import storage
+import supervisor
 import ulab.numpy as np
 
 import adafruit_ov2640
@@ -46,8 +48,11 @@ V_RECORD = 2.41
 
 a = analogio.AnalogIn(board.IO6)
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 spi = busio.SPI(MOSI=board.LCD_MOSI, clock=board.LCD_CLK)
 display_bus = fourwire.FourWire(
@@ -86,6 +91,9 @@ _INIT_SEQUENCE = (
 display = busdisplay.BusDisplay(
     display_bus, _INIT_SEQUENCE, width=320, height=240, auto_refresh=False
 )
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 bus = busio.I2C(scl=board.CAMERA_SIOC, sda=board.CAMERA_SIOD)
 cam = adafruit_ov2640.OV2640(
